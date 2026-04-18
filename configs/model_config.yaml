@@ -1,0 +1,27 @@
+target_col: isFraud
+time_col: TransactionDT
+chronological_split:
+  train_ratio: 0.6
+  val_ratio: 0.2
+ensemble:
+  weights:
+    xgboost: 0.6
+    neural_net: 0.4
+xgboost:
+  n_estimators: 600
+  max_depth: 6
+  learning_rate: 0.05
+  subsample: 0.9
+  colsample_bytree: 0.8
+  scale_pos_weight: 29
+  eval_metric: auc
+  objective: binary:logistic
+  tree_method: hist
+neural_net:
+  hidden_layer_sizes: [128, 64]
+  learning_rate_init: 0.001
+  batch_size: 1024
+  max_iter: 30
+targets:
+  local_auc: 0.93
+  pipeline_min_auc: 0.90

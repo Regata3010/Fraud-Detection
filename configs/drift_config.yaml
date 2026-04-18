@@ -1,0 +1,17 @@
+psi:
+  buckets: 10
+  monitor_threshold: 0.1
+  significant_threshold: 0.2
+ks_test:
+  alpha: 0.05
+simulator:
+  scenarios:
+    - amount
+    - time
+    - merchant
+chronological_benchmark:
+  train_ratio: 0.6
+  val_ratio: 0.2
+retraining_trigger:
+  psi_threshold: 0.2
+  action: rerun_azure_ml_pipeline

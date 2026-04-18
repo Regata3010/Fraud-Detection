@@ -1,0 +1,30 @@
+project_name: fraud-detection-pipeline
+azure:
+  subscription_id_env: AZURE_SUBSCRIPTION_ID
+  resource_group: fraud-detection-rg
+  storage_account: frauddetectionstorage
+  blob_containers:
+    raw: fraud-raw
+    processed: fraud-processed
+    artifacts: fraud-artifacts
+  data_factory:
+    name: fraud-adf
+    pipeline_name: fraud-etl-pipeline
+  ml:
+    workspace: fraud-ml-workspace
+    compute: fraud-compute
+    compute_size: Standard_DS3_v2
+    pipeline_name: fraud_detection_pipeline
+  function_app:
+    name: fraud-retrain-trigger
+digitalocean:
+  cluster_name: fraud-inference-cluster
+  cluster_node_size: s-2vcpu-4gb
+  cluster_node_count: 2
+  registry: fraud-registry
+  postgres_db_env: DO_DB_URL
+  spaces_bucket: fraud-model-artifacts
+datadog:
+  metric_prefix: fraud
+  dashboard_title: Fraud Detection System Health
+  psi_alert_threshold: 0.2
