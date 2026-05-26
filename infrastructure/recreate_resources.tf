@@ -12,7 +12,11 @@ terraform {
 }
 
 provider "azurerm" {
-  features {}
+  features {
+    resource_group {
+      prevent_deletion_if_contains_resources = false
+    }
+  }
 }
 
 variable "subscription_id" {
@@ -27,7 +31,7 @@ variable "location" {
 
 variable "resource_group_name" {
   type    = string
-  default = "regataspecial"
+  default = "regatasp"
 }
 
 variable "storage_account_name" {
@@ -78,9 +82,10 @@ resource "azurerm_storage_container" "container" {
 # Assign Storage Blob Data Reader to each provided principal ID
 resource "azurerm_role_assignment" "blob_reader" {
   for_each = { for id in var.principal_ids : id => id }
-  scope              = azurerm_storage_account.sa.id
-  role_definition_id = local.storage_blob_data_reader_role_id
-  principal_id       = each.value
+  scope                            = azurerm_storage_account.sa.id
+  role_definition_id               = local.storage_blob_data_reader_role_id
+  principal_id                     = each.value
+  skip_service_principal_aad_check = true
 }
 
 output "storage_account_name" {

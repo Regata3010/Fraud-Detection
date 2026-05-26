@@ -61,15 +61,34 @@ def _upload_parquet(df: pd.DataFrame, container: str, blob_name: str) -> str:
     return f"https://{client.account_name}.blob.core.windows.net/{container}/{blob_name}"
 
 
+def _write_local_parquet(df: pd.DataFrame, path: str) -> str:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # Pandas to_parquet can write to path-like objects
+    df.to_parquet(path, index=False)
+    return str(path.resolve())
+
+
 def run_adf_etl(
     tx_blob: str = "data/train_transaction.csv",
     identity_blob: str = "data/train_identity.csv",
+    tx_uri: str | None = None,
+    identity_uri: str | None = None,
     output_blob: str = "data/ieee_cis_features.parquet",
     raw_container: str = "fraud-raw",
     processed_container: str = "fraud-processed",
 ) -> dict[str, str]:
-    tx = _download_csv(raw_container, tx_blob)
-    identity = _download_csv(raw_container, identity_blob)
+    # Prefer direct URIs (SAS or https) if provided to avoid AAD/RBAC access issues
+    if tx_uri and isinstance(tx_uri, str) and tx_uri.startswith("https://"):
+        tx = pd.read_csv(tx_uri)
+    else:
+        tx = _download_csv(raw_container, tx_blob)
+
+    if identity_uri and isinstance(identity_uri, str) and identity_uri.startswith("https://"):
+        identity = pd.read_csv(identity_uri)
+    else:
+        identity = _download_csv(raw_container, identity_blob)
+
     merged = tx.merge(identity, on="TransactionID", how="left")
     y = merged["isFraud"] if "isFraud" in merged.columns else None
     X = merged.drop(columns=["isFraud"]) if "isFraud" in merged.columns else merged
@@ -79,9 +98,17 @@ def run_adf_etl(
     if y is not None:
         features["isFraud"] = y.values
 
-    uri = _upload_parquet(features, processed_container, output_blob)
-    return {"status": "ok", "rows": str(len(features)), "output_uri": uri}
+    # If output_blob looks like a URL, return it directly (assume already cloud path)
+    if isinstance(output_blob, str) and output_blob.startswith("https://"):
+        uri = output_blob
+    # If output_blob looks like a local filesystem path, write locally
+    elif isinstance(output_blob, str) and (os.path.isabs(output_blob) or os.path.sep in output_blob or output_blob.startswith(".") or output_blob.startswith("~")):
+        uri = _write_local_parquet(features, os.path.expanduser(output_blob))
+    else:
+        # treat as blob name under processed_container
+        uri = _upload_parquet(features, processed_container, output_blob)
 
+    return {"status": "ok", "rows": str(len(features)), "output_uri": uri}
 
 def build_adf_pipeline(client: DataFactoryManagementClient, resource_group: str, factory_name: str) -> dict[str, str]:
     pipeline_name = "fraud-etl-pipeline"
@@ -132,7 +159,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--factory-name", default=os.environ.get("AZURE_DATA_FACTORY", "fraud-adf"))
     parser.add_argument("--tx-blob", default="data/train_transaction.csv")
     parser.add_argument("--identity-blob", default="data/train_identity.csv")
+    parser.add_argument("--tx-uri", default=None)
+    parser.add_argument("--identity-uri", default=None)
     parser.add_argument("--output-blob", default="data/ieee_cis_features.parquet")
+    parser.add_argument("--raw-container", default="fraud-raw")
+    parser.add_argument("--processed-container", default="fraud-processed")
     return parser.parse_args()
 
 
@@ -144,7 +175,11 @@ def main() -> None:
         outputs["etl"] = run_adf_etl(
             tx_blob=args.tx_blob,
             identity_blob=args.identity_blob,
+            tx_uri=args.tx_uri,
+            identity_uri=args.identity_uri,
             output_blob=args.output_blob,
+            raw_container=args.raw_container,
+            processed_container=args.processed_container,
         )
 
     if args.register_pipeline:

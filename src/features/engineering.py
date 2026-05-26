@@ -23,6 +23,7 @@ class FraudFeatureEngineer(BaseEstimator, TransformerMixin):
         self.email_risk_: dict[str, float] = {}
         self.card_common_addr1_: dict[str, float] = {}
         self.card_common_addr2_: dict[str, float] = {}
+        self.category_freqs_: dict[str, dict[str, float]] = {}
         self.numeric_fill_: dict[str, float] = {}
         self.feature_columns_: list[str] = []
 
@@ -68,6 +69,16 @@ class FraudFeatureEngineer(BaseEstimator, TransformerMixin):
                 .agg(lambda values: values.mode().iloc[0])
             )
             self.card_common_addr2_ = addr2_mode.to_dict()
+
+        categorical_cols = [
+            col
+            for col in frame.select_dtypes(include=["object", "category"]).columns
+            if col not in {"P_emaildomain", "R_emaildomain"}
+        ]
+        for col in categorical_cols:
+            self.category_freqs_[col] = (
+                frame[col].astype(str).fillna("missing").value_counts(normalize=True).to_dict()
+            )
 
         probe = self._transform_core(frame)
         self.numeric_fill_ = {
@@ -172,15 +183,10 @@ class FraudFeatureEngineer(BaseEstimator, TransformerMixin):
             out["v_null_count"] = frame[v_cols].isna().sum(axis=1).astype(float)
             out["v_null_ratio"] = (out["v_null_count"] / max(len(v_cols), 1)).astype(float)
 
-        categorical_cols = [
-            col
-            for col in frame.select_dtypes(include=["object", "category"]).columns
-            if col not in {"P_emaildomain", "R_emaildomain"}
-        ]
-        for col in categorical_cols:
-            values = frame[col].astype(str).fillna("missing")
-            freq = values.value_counts(normalize=True)
-            out[f"{col}_freq"] = values.map(freq).fillna(0.0).astype(float)
+        for col, freqs in self.category_freqs_.items():
+            if col in frame.columns:
+                values = frame[col].astype(str).fillna("missing")
+                out[f"{col}_freq"] = values.map(freqs).fillna(0.0).astype(float)
 
         out = out.replace([np.inf, -np.inf], np.nan)
         return out

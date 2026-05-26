@@ -1,0 +1,7 @@
+name: fraud-env
+channels:
+  - defaults
+dependencies:
+  - python=3.8
+  - pip:
+    - -r requirements.txt

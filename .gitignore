@@ -5,6 +5,33 @@
 *.pem
 *.key
 *.crt
+*.pfx
+*.p12
+
+# Cloud provider credential files
+credentials.json
+service-account*.json
+gcp-*.json
+azure-credentials*
+.azure/
+aws-credentials*
+.aws/
+
+# --- Terraform ---
+# State files contain secrets in plaintext — NEVER commit
+*.tfstate
+*.tfstate.*
+# Plan files can contain secrets
+*.tfplan
+# Local provider plugins
+**/.terraform/
+# tfvars files (commit only *.tfvars.example with placeholders)
+*.tfvars
+*.tfvars.*
+!*.tfvars.example
+*_override.tf
+*_override.tf.json
+# NOTE: .terraform.lock.hcl SHOULD be committed (locks provider versions)
 
 # --- Python ---
 __pycache__/
@@ -12,6 +39,7 @@ __pycache__/
 *$py.class
 .Python
 .venv/
+.venv*/
 venv/
 env/
 .pytest_cache/
@@ -35,12 +63,24 @@ data/raw/*
 data/processed/*
 artifacts/*
 !artifacts/.gitkeep
+outputs/
+tmp/
+screenshots/
+*.png
+*.jpg
+*.jpeg
+!docs/**/*.png
+!docs/**/*.jpg
+
+# MLflow / ML experiment tracking
+mlruns/
+mlartifacts/
 
 # --- Build outputs ---
 dist/
 build/
 
-
-#Txt Files
+# --- Txt / personal notes ---
 RUNBOOK.txt
 USER_SETUP_STEPS.txt
+RESUME_FRAUD_PROJECT.txt

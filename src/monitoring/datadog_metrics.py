@@ -1,34 +1,51 @@
 from __future__ import annotations
 
 import os
+import time
 from typing import Iterable
 
-from datadog import initialize, statsd
+from datadog import initialize, api
 
 _INITIALIZED = False
 
 
-def _init_datadog() -> None:
+def _init_datadog() -> bool:
     global _INITIALIZED
     if _INITIALIZED:
-        return
+        return True
     api_key = os.environ.get("DD_API_KEY")
     app_key = os.environ.get("DD_APP_KEY")
+    # Change default to US5 based on your screenshot
+    site = os.environ.get("DD_SITE", "us5.datadoghq.com") 
     if not api_key or not app_key:
-        raise EnvironmentError("DD_API_KEY and DD_APP_KEY must be set for Datadog metrics.")
-    initialize(api_key=api_key, app_key=app_key)
-    _INITIALIZED = True
+        print("WARNING: DD_API_KEY or DD_APP_KEY not set. Datadog metrics disabled.")
+        return False
+    try:
+        initialize(api_key=api_key, app_key=app_key, api_host=f"https://api.{site}")
+        _INITIALIZED = True
+        return True
+    except Exception as e:
+        print(f"WARNING: Failed to initialize Datadog: {e}. Metrics disabled.")
+        return False
 
 
 def publish_psi_scores(psi_scores: dict[str, float], dry_run: bool = False) -> list[dict[str, object]]:
+    now = time.time()
     if dry_run:
         return [
-            {"metric": "fraud.model.psi", "value": float(score), "tags": [f"feature:{feature}"]}
+            {"metric": "fraud.model.psi", "points": [(now, float(score))], "tags": [f"feature:{feature}"]}
             for feature, score in psi_scores.items()
         ]
-    _init_datadog()
+    if not _init_datadog():
+        return []
+    
     for feature, score in psi_scores.items():
-        statsd.gauge("fraud.model.psi", float(score), tags=[f"feature:{feature}"])
+        api.Metric.send(
+            metric="fraud.model.psi",
+            points=[(now, float(score))],
+            tags=[f"feature:{feature}"],
+            type="gauge"
+        )
     return []
 
 
@@ -38,17 +55,18 @@ def publish_model_metrics(
     fpr: float,
     dry_run: bool = False,
 ) -> list[dict[str, object]]:
+    now = time.time()
     payload = [
-        {"metric": "fraud.model.auc", "value": float(auc)},
-        {"metric": "fraud.model.recall", "value": float(recall)},
-        {"metric": "fraud.model.fpr", "value": float(fpr)},
+        {"metric": "fraud.model.auc", "points": [(now, float(auc))], "type": "gauge"},
+        {"metric": "fraud.model.recall", "points": [(now, float(recall))], "type": "gauge"},
+        {"metric": "fraud.model.fpr", "points": [(now, float(fpr))], "type": "gauge"},
     ]
     if dry_run:
         return payload
-    _init_datadog()
-    statsd.gauge("fraud.model.auc", float(auc))
-    statsd.gauge("fraud.model.recall", float(recall))
-    statsd.gauge("fraud.model.fpr", float(fpr))
+    if not _init_datadog():
+        return payload
+    
+    api.Metric.send(payload)
     return payload
 
 
@@ -57,15 +75,17 @@ def publish_inference_metrics(
     fraud_prob: float,
     dry_run: bool = False,
 ) -> list[dict[str, object]]:
+    now = time.time()
     payload = [
-        {"metric": "fraud.inference.latency", "value": float(latency_ms), "type": "timing"},
-        {"metric": "fraud.predictions.score", "value": float(fraud_prob), "type": "gauge"},
+        {"metric": "fraud.inference.latency", "points": [(now, float(latency_ms))], "type": "gauge"},
+        {"metric": "fraud.predictions.score", "points": [(now, float(fraud_prob))], "type": "gauge"},
     ]
     if dry_run:
         return payload
-    _init_datadog()
-    statsd.timing("fraud.inference.latency", float(latency_ms))
-    statsd.gauge("fraud.predictions.score", float(fraud_prob))
+    if not _init_datadog():
+        return payload
+        
+    api.Metric.send(metrics=payload)
     return payload
 
 
@@ -83,12 +103,14 @@ def publish_drift_alert(
     }
     if dry_run:
         return event_payload
-    _init_datadog()
-    statsd.event(
-        event_payload["title"],
-        event_payload["text"],
+    if not _init_datadog():
+        return event_payload
+    
+    api.Event.create(
+        title=event_payload["title"],
+        text=event_payload["text"],
         alert_type=event_payload["alert_type"],
-        tags=event_payload["tags"],
+        tags=event_payload["tags"]
     )
     return event_payload
 

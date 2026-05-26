@@ -1,0 +1,6 @@
+subscription_id = "<your-azure-subscription-id>"
+location = "<azure-region, e.g. westus2>"
+resource_group_name = "<your-resource-group>"
+storage_account_name = "<your-storage-account>"
+container_name = "<your-blob-container>"
+principal_ids = ["<azure-ad-principal-object-id-1>", "<azure-ad-principal-object-id-2>"]

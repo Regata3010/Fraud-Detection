@@ -1,0 +1,13 @@
+.venvhello/
+.git/
+.pytest_cache/
+__pycache__/
+data/
+artifacts/
+outputs/
+tmp/
+*.csv
+*.parquet
+*.gz
+*.tfstate*
+.terraform/

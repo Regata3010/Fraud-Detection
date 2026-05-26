@@ -41,6 +41,9 @@ def calculate_numeric_psi(
         max_val = float(np.max(expected_vals)) + 1e-6
         edges = np.linspace(min_val, max_val, buckets + 1)
 
+    edges[0] = -np.inf
+    edges[-1] = np.inf
+
     expected_hist, _ = np.histogram(expected_vals, bins=edges)
     actual_hist, _ = np.histogram(actual_vals, bins=edges)
     expected_pct = expected_hist / np.sum(expected_hist)

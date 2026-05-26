@@ -41,6 +41,17 @@ def main() -> None:
     save_artifacts(artifacts, args.output_dir)
 
     metrics = artifacts["metrics"]
+    
+    # Log metrics to MLflow for visibility in Azure ML UI
+    try:
+        import mlflow
+        mlflow.log_metric("auc", metrics["auc"])
+        mlflow.log_metric("recall", metrics["recall"])
+        mlflow.log_metric("fpr", metrics["fpr"])
+        print("Successfully logged metrics to MLflow.")
+    except Exception as e:
+        print(f"Could not log to MLflow: {e}")
+
     status = "met" if metrics["auc"] >= args.target_auc else "below"
     metrics_path = args.output_dir / "metrics.json"
     metrics_path.write_text(json.dumps(metrics, indent=2), encoding="utf-8")

@@ -15,10 +15,16 @@ from azure.storage.blob import BlobServiceClient
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SRC_DIR = PROJECT_ROOT / "src"
+# Add SRC_DIR to sys.path to ensure imports work in all environments
+CURRENT_DIR = Path(__file__).resolve().parent
+SRC_DIR = CURRENT_DIR / "src"
+if not SRC_DIR.exists():
+    # If we are in the root /app/ inside Docker
+    SRC_DIR = Path("/app/src")
+
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
+    sys.path.insert(0, str(SRC_DIR.parent))
 
 from models.predict import load_artifacts, predict_scores
 from monitoring.datadog_metrics import publish_inference_metrics
@@ -88,13 +94,16 @@ def _log_prediction(
     INSERT INTO predictions (transaction_id, fraud_probability, prediction, latency_ms, model_version)
     VALUES (%s, %s, %s, %s, %s)
     """
-    with _db_conn() as conn:
-        with conn.cursor() as cursor:
-            cursor.execute(
-                query,
-                (transaction_id, fraud_probability, prediction, latency_ms, model_version),
-            )
-        conn.commit()
+    try:
+        with _db_conn() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    query,
+                    (transaction_id, fraud_probability, prediction, latency_ms, model_version),
+                )
+            conn.commit()
+    except Exception as e:
+        print(f"WARNING: Database logging failed: {e}")
 
 
 @app.on_event("startup")

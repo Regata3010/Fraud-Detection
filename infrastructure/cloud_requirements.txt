@@ -1,0 +1,15 @@
+azure-ai-ml>=1.12.0
+azure-storage-blob>=12.19.0
+azure-mgmt-datafactory>=4.0.0
+azure-identity>=1.15.0
+psycopg2-binary>=2.9.9
+datadog>=0.47.0
+ddtrace>=2.0.0
+fastapi>=0.104.0
+uvicorn>=0.24.0
+pydantic>=2.5.0
+PyYAML>=6.0.0
+xgboost>=2.0.0
+lightgbm>=4.0.0
+mlflow
+azureml-mlflow

@@ -1,0 +1,6 @@
+$schema: https://azuremlschemas.azureedge.net/latest/azureBlob.schema.json
+name: fraud_raw_data
+type: azure_blob
+description: Datastore for raw fraud detection data.
+account_name: raymond
+container_name: fraud-raw

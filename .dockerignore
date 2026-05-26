@@ -1,0 +1,15 @@
+.venv/
+.venvhello/
+.git/
+.amlignore
+.dockerignore
+__pycache__/
+data/
+artifacts/
+tmp/
+outputs/
+*.csv
+*.parquet
+*.joblib
+*.tfstate*
+.terraform/

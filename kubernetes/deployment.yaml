@@ -14,14 +14,18 @@ spec:
       labels:
         app: fraud-inference
     spec:
+      imagePullSecrets:
+        - name: fraud-ml-registry
       containers:
         - name: fraud-inference
-          image: registry.digitalocean.com/fraud-registry/inference:latest
+          image: registry.digitalocean.com/fraud-ml-registry/inference:latest
           ports:
             - containerPort: 8000
           envFrom:
             - configMapRef:
                 name: fraud-inference-config
+            - secretRef:
+                name: fraud-inference-secrets
           resources:
             requests:
               memory: "512Mi"

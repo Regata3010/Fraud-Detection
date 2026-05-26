@@ -25,6 +25,9 @@ def compute_psi(expected: np.ndarray, actual: np.ndarray, buckets: int = 10) -> 
         min_value = float(np.min(expected))
         breakpoints = np.linspace(min_value, max_value, buckets + 1)
 
+    breakpoints[0] = -np.inf
+    breakpoints[-1] = np.inf
+
     expected_pct = np.histogram(expected, breakpoints)[0] / max(len(expected), 1)
     actual_pct = np.histogram(actual, breakpoints)[0] / max(len(actual), 1)
     expected_pct = np.clip(expected_pct, 1e-6, None)
